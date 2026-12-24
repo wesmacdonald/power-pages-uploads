@@ -1,0 +1,7 @@
+name: power-pages-uploads
+metadata:
+  template: power-pages-uploads
+infra:
+  provider: bicep
+  path: infra
+  module: main
