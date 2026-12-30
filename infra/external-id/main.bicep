@@ -1,6 +1,6 @@
 // Deploy to the Management subscription:
-//   az deployment sub create -l <region> -f main.bicep -p parameters/main.bicepparam
-// The caller needs Contributor on both subscriptions.
+//   az deployment sub create -l <region> --subscription <managementSubscriptionId> -p parameters/main.bicepparam
+// The caller needs Contributor on both subscriptions. Full order: docs/architecture.md.
 targetScope = 'subscription'
 
 @description('Azure region for resource groups and logging resources.')
@@ -15,6 +15,9 @@ param managementResourceGroupName string = 'rg-management-logging'
 param workspaceName string
 param eventHubNamespaceName string
 param eventHubName string = 'qradar-entra-logs'
+
+@description('Set to true on a second run, once logs have reached the workspace.')
+param enableDataExport bool = false
 
 param tenantDomainPrefix string
 param tenantDisplayName string
@@ -37,6 +40,7 @@ module logging 'modules/logging.bicep' = {
     workspaceName: workspaceName
     eventHubNamespaceName: eventHubNamespaceName
     eventHubName: eventHubName
+    enableDataExport: enableDataExport
     tags: tags
   }
 }
@@ -58,3 +62,5 @@ module identity 'modules/identitySubscription.bicep' = {
 output workspaceResourceId string = logging.outputs.workspaceId
 output eventHubNamespaceId string = logging.outputs.eventHubNamespaceId
 output externalIdTenantDomain string = identity.outputs.tenantDomain
+output externalIdTenantId string = identity.outputs.tenantId
+output checkpointStorageAccountName string = logging.outputs.checkpointStorageAccountName

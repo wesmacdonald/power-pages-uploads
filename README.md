@@ -92,3 +92,9 @@ its prompts.
 Power Pages configuration, scan-gating policy, event subscription, flow,
 destination, alerting, and their permissions are intentionally not deployed
 here: they depend on the target Power Platform environment and access design.
+
+## Entra External ID
+
+A separate Azure CLI deployment in `infra/external-id/` provisions an External ID
+tenant with Log Analytics and QRadar log forwarding. See the
+[architecture and deployment order](docs/architecture.md).

@@ -36,3 +36,4 @@ resource externalTenant 'Microsoft.AzureActiveDirectory/ciamDirectories@2023-05-
 
 output tenantResourceId string = externalTenant.id
 output tenantDomain string = externalTenant.name
+output tenantId string = externalTenant.properties.tenantId

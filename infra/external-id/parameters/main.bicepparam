@@ -6,6 +6,7 @@ param workspaceName = 'law-mgmt-entra-extid'
 param eventHubNamespaceName = 'evhns-mgmt-entra-extid'
 param tenantDomainPrefix = 'contosoportal'
 param tenantDisplayName = 'Contoso Portal Customers'
+param enableDataExport = false
 param tags = {
   workload: 'power-pages-external-id'
 }

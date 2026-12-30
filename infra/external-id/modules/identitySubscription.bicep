@@ -27,3 +27,4 @@ module identity 'identity.bicep' = {
 }
 
 output tenantDomain string = identity.outputs.tenantDomain
+output tenantId string = identity.outputs.tenantId

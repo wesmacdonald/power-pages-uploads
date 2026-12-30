@@ -20,8 +20,18 @@ param eventHubCapacity int = 1
 
 param eventHubMaxThroughputUnits int = 4
 
+@description('Storage account QRadar uses for Event Hub checkpoints (globally unique).')
+@maxLength(24)
+param checkpointStorageAccountName string = 'stqr${uniqueString(resourceGroup().id)}'
+
+@description('Enable only after logs have reached the workspace: export fails for tables that do not exist yet.')
+param enableDataExport bool = false
+
 @description('Workspace tables exported to Event Hub for QRadar.')
 param exportTables array = [
+  'AADRiskyUsers'
+  'AADUserRiskEvents'
+  'MicrosoftGraphActivityLogs'
   'SigninLogs'
   'AuditLogs'
   'AADNonInteractiveUserSignInLogs'
@@ -86,7 +96,24 @@ resource qradarListen 'Microsoft.EventHub/namespaces/eventhubs/authorizationRule
   }
 }
 
-resource export 'Microsoft.OperationalInsights/workspaces/dataExports@2020-08-01' = {
+// Shared key access is required for QRadar's storage connection string.
+resource checkpointStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: checkpointStorageAccountName
+  location: location
+  tags: tags
+  kind: 'StorageV2'
+  sku: {
+    name: 'Standard_LRS'
+  }
+  properties: {
+    allowBlobPublicAccess: false
+    allowSharedKeyAccess: true
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+  }
+}
+
+resource export 'Microsoft.OperationalInsights/workspaces/dataExports@2020-08-01' = if (enableDataExport) {
   parent: workspace
   name: 'export-to-qradar'
   dependsOn: [
@@ -108,3 +135,4 @@ output workspaceId string = workspace.id
 output workspaceName string = workspace.name
 output eventHubNamespaceId string = namespace.id
 output eventHubName string = hub.name
+output checkpointStorageAccountName string = checkpointStorage.name
