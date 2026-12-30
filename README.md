@@ -95,6 +95,7 @@ here: they depend on the target Power Platform environment and access design.
 
 ## Entra External ID
 
-A separate Azure CLI deployment in `infra/external-id/` provisions an External ID
-tenant with Log Analytics and QRadar log forwarding. See the
+The independent azd project in `infra/external-id/` provisions an External ID
+tenant with Log Analytics and QRadar log forwarding. Additional deployment steps
+are required after provisioning; see the
 [architecture and deployment order](docs/architecture.md).

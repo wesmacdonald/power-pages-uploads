@@ -45,10 +45,10 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A["1. main.bicep<br/>Management: Log Analytics, Event Hub, storage<br/>Identity: External ID tenant"]
+  A["1. azd provision: main.bicep<br/>Management: Log Analytics, Event Hub, storage<br/>Identity: External ID tenant"]
   A --> B["2. lighthouse.bicep (workforce tenant)<br/>delegate logging RG to External ID tenant"]
   B --> C["3. diagnostics.bicep (External ID tenant)<br/>send logs to workspace"]
-  C --> D["4. main.bicep, enableDataExport=true<br/>after logs arrive"]
+  C --> D["4. azd provision, ENABLE_DATA_EXPORT=true<br/>after logs arrive"]
 ```
 
 ## Prerequisites
@@ -60,7 +60,66 @@ flowchart TD
 | 3 | Member of that group, plus temporary Contributor at root scope `/` in the External ID tenant (see the header of `diagnostics.bicep`) |
 | 4 | Same as step 1. Every table in `exportTables` must already exist in the workspace; remove any your tenant does not emit |
 
-Commands are in each file's header. If step 3 is blocked, configure the diagnostic setting in the Entra admin center ([Microsoft guide](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-azure-monitor)).
+## Provisioning with azd
+
+This is a separate azd project from the uploads project at the repository root.
+The [sample environment file](../infra/external-id/sample.env) lists the required
+settings. It is a reference and is not loaded automatically by azd; configure
+the values with `azd env set` as shown below.
+From PowerShell, initialize it and set the required values (replace the example
+values before running):
+
+```powershell
+Set-Location infra\external-id
+azd auth login
+azd env new external-id-dev
+azd env set AZURE_SUBSCRIPTION_ID "<management-subscription-id>"
+azd env set AZURE_LOCATION "canadaeast"
+azd env set IDENTITY_SUBSCRIPTION_ID "<identity-subscription-id>"
+azd env set WORKSPACE_NAME "<log-analytics-workspace-name>"
+azd env set EVENT_HUB_NAMESPACE_NAME "<globally-unique-event-hub-namespace>"
+azd env set TENANT_DOMAIN_PREFIX "<available-tenant-domain-prefix>"
+azd env set TENANT_DISPLAY_NAME "Portal Customers"
+azd provision
+```
+
+Both subscriptions must be accessible from the workforce tenant. The selected
+management subscription is the deployment scope; the identity subscription is
+targeted by a nested deployment. Set `AZURE_LOCATION` to `canadaeast` so azd's
+deployment location and the resource location match; the parameter file also
+defaults to `canadaeast` when that variable is absent. Review the [prerequisites](#prerequisites)
+and expected Azure charges before provisioning. The tenant data location
+defaults to `United States`, and its country code defaults to `CA`. Tenant data
+location is separate from the Azure resource region and cannot be set to
+`canadaeast` in this template. Canada East resources do not guarantee that
+tenant identity data remains in Canada; review
+[Microsoft's data residency guidance](https://learn.microsoft.com/en-us/entra/fundamentals/data-residency).
+Set `TENANT_DATA_LOCATION` and `TENANT_COUNTRY_CODE` with `azd env set` if needed.
+Optional `IDENTITY_RESOURCE_GROUP_NAME`, `MANAGEMENT_RESOURCE_GROUP_NAME`, and
+`EVENT_HUB_NAME` override the names in `main.bicep`.
+
+The default resource group names are fixed, not derived from the azd environment.
+Choose distinct names and other globally unique resource names for separate
+deployments; different azd environments alone do not isolate resources.
+
+After provisioning, use `azd env get-values` to find the deployment outputs.
+Run `lighthouse.bicep` from the workforce tenant and `diagnostics.bicep` from
+the External ID tenant as described in their headers. These steps are not run
+automatically by azd. If diagnostics deployment is blocked, configure it in
+the Entra admin center ([Microsoft guide](https://learn.microsoft.com/en-us/entra/external-id/customers/how-to-azure-monitor)).
+Sign back in to the workforce tenant for azd provisioning if needed.
+
+Once the required log tables exist, enable export and provision again:
+
+```powershell
+azd env set ENABLE_DATA_EXPORT true
+azd provision
+```
+
+The export remains enabled for subsequent provisions while that environment
+value is `true`. If the tenant does not emit every table listed in
+`modules/logging.bicep`, remove the unavailable tables before enabling export.
+App registrations, user flows, and Power Pages configuration remain separate.
 
 ## QRadar log source
 
@@ -77,11 +136,13 @@ Use the Microsoft Azure Event Hubs protocol with the `qradar-listen` connection 
 
 ```
 infra/external-id/
+  azure.yaml
   main.bicep
+  main.bicepparam
   lighthouse.bicep
   diagnostics.bicep
   modules/
   parameters/main.bicepparam
 ```
 
-This is deployed with Azure CLI, separately from the `azd` upload infrastructure in `infra/`.
+The original Azure CLI parameter file remains available for a direct deployment.
