@@ -216,6 +216,7 @@ Azure Monitor can discard export data after its retry period.
 
 ## Assumptions
 
+- Upload infrastructure is deployed in a separate Application or Project subscription, not the Identity or Management subscription.
 - Each subscription is targeted with its own deployment scope; the diagnostic setting is a tenant-level resource in the External ID tenant and needs an admin there plus `Log Analytics Contributor` on the workspace.
 - The External ID tenant is a separate Entra tenant with no subscription of its own, so **Azure Lighthouse** delegates the logging resource group to it.
 - Log Analytics is the primary log store; Event Hub is fed via workspace data export so QRadar reads from one governed pipeline. (Alternative: add a direct diagnostic destination to Event Hub.)
