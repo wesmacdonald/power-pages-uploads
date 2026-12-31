@@ -1,0 +1,5 @@
+name: power-pages-external-id-logging
+infra:
+  provider: bicep
+  path: .
+  module: main

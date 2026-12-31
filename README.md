@@ -1,7 +1,11 @@
 # Power Pages uploads
 
-Azure Developer CLI (`azd`) and Bicep provision the Azure foundation for the
-[secure Power Pages file uploads reference architecture](https://learn.microsoft.com/en-us/power-platform/architecture/reference-architectures/secure-power-pages-file-uploads).
+This repository contains two independent infrastructure deployments:
+
+- **Uploads:** Azure Developer CLI (`azd`) and Bicep provision part of the
+  [secure Power Pages file uploads reference architecture](https://learn.microsoft.com/en-us/power-platform/architecture/reference-architectures/secure-power-pages-file-uploads).
+- **Entra External ID:** Separate azd and Azure CLI stages provision an External
+  ID tenant and a logging pipeline for IBM QRadar.
 
 **This is not a complete or production-ready upload solution.** Provisioning
 does not configure Power Pages, an event subscription or Power Automate, and
@@ -9,7 +13,25 @@ does not enforce the article's no-access-before-scan rule. Do not expose uploads
 to users until the access controls and integrations below are implemented and
 tested end to end.
 
-## Azure resources
+## Repository layout
+
+```text
+infra/
+  uploads/                     # Upload infrastructure: azd and Bicep
+  external-id/
+    01-identity/               # Identity subscription: External ID tenant
+    02-logging/                # Management subscription: logging and QRadar
+    03-lighthouse/             # Management subscription: Lighthouse delegation
+    04-diagnostics/            # External ID tenant: diagnostic setting
+    modules/                   # Shared External ID Bicep modules
+docs/
+  architecture.md              # External ID architecture and deployment guide
+```
+
+Each azd project has its own environment. The External ID stages are run in
+order; the diagnostics stage uses Azure CLI rather than azd.
+
+## Upload infrastructure
 
 Each azd environment provisions a resource group containing a StorageV2 account,
 a private `quarantine` blob container, Defender for Storage with on-upload
@@ -31,18 +53,22 @@ incur charges; review [pricing](https://azure.microsoft.com/pricing/details/defe
 and set budgets and alerts before provisioning. Uncapped scanning is not a
 guarantee that every upload is scanned.
 
-## Provision
+### Provision uploads
 
 Prerequisites:
 
 - Install [Azure Developer CLI](https://learn.microsoft.com/en-us/azure/developer/azure-developer-cli/install-azd).
-- An Azure subscription and permissions to create a resource group, storage,
-  Event Grid resources, Defender settings, and any Defender-managed identities
-  and role assignments. Register `Microsoft.Storage`, `Microsoft.EventGrid`,
-  and `Microsoft.Security` resource providers if needed.
+- A separate Application or Project subscription, not the External ID Identity
+  or Management subscription, and permissions to create a resource group,
+  storage, Event Grid resources, Defender settings, and any Defender-managed
+  identities and role assignments. Register `Microsoft.Storage`,
+  `Microsoft.EventGrid`, and `Microsoft.Security` resource providers if needed.
 - A region and subscription supporting the Defender for Storage features.
 
-```sh
+From the repository root in PowerShell:
+
+```powershell
+Set-Location infra\uploads
 azd auth login
 azd init
 azd provision
@@ -55,7 +81,15 @@ topic identifiers. `azd provision` does not deploy an application. To remove the
 environment and its data when no longer needed, use `azd down` after reviewing
 its prompts.
 
-## Required integration and security work
+Existing environments in the repository root's `.azure` directory are not
+automatically available in `infra\uploads`. Before provisioning an existing
+deployment, recreate its azd environment in the new project with the same
+environment name, subscription, and location, and copy any other required
+settings using `azd env set`. Review the old `.env` file locally if needed;
+do not share or commit it. Preview changes before provisioning, and do not use
+`azd down` as a migration step.
+
+### Required upload integration and security work
 
 1. Implement and verify a **fail-closed scan gate** before allowing downloads
    or downstream processing. Private container access only prevents anonymous
@@ -92,3 +126,29 @@ its prompts.
 Power Pages configuration, scan-gating policy, event subscription, flow,
 destination, alerting, and their permissions are intentionally not deployed
 here: they depend on the target Power Platform environment and access design.
+
+## Entra External ID
+
+The stages in [`infra/external-id/`](infra/external-id/) target two subscriptions
+in the workforce tenant and the separate External ID tenant:
+
+1. Provision the External ID tenant in the Identity subscription.
+2. Provision Log Analytics, Event Hubs and QRadar checkpoint storage in the
+   Management subscription.
+3. Delegate the logging resource group to the External ID tenant using Azure
+   Lighthouse.
+4. Configure tenant diagnostics to send logs to the workspace.
+5. Once the required tables exist, rerun the logging project to enable export
+   to Event Hubs.
+
+The QRadar deployment includes a Listen-only Event Hub policy, a dedicated
+consumer group, and a private checkpoint container. Its checkpoint storage
+account permits shared-key authorization for QRadar; this is separate from the
+uploads account. QRadar configuration, network access, and event parsing must
+be verified separately. Log Analytics, Event Hubs, storage, and data export
+incur charges.
+
+Each of the first three stages has a `sample.env` reference file; azd does not
+load it automatically. For prerequisites, tenant access, deployment commands,
+data residency considerations, and QRadar settings, see the
+[External ID architecture and deployment guide](docs/architecture.md).

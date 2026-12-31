@@ -1,0 +1,5 @@
+name: power-pages-external-id-lighthouse
+infra:
+  provider: bicep
+  path: .
+  module: main
