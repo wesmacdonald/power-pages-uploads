@@ -42,7 +42,10 @@ Prerequisites:
   and `Microsoft.Security` resource providers if needed.
 - A region and subscription supporting the Defender for Storage features.
 
-```sh
+From the repository root in PowerShell:
+
+```powershell
+Set-Location infra\uploads
 azd auth login
 azd init
 azd provision
@@ -54,6 +57,14 @@ get-values` for the resource group, storage account, container and Event Grid
 topic identifiers. `azd provision` does not deploy an application. To remove the
 environment and its data when no longer needed, use `azd down` after reviewing
 its prompts.
+
+Existing environments in the repository root's `.azure` directory are not
+automatically available in `infra\uploads`. Before provisioning an existing
+deployment, recreate its azd environment in the new project with the same
+environment name, subscription, and location, and copy any other required
+settings using `azd env set`. Review the old `.env` file locally if needed;
+do not share or commit it. Preview changes before provisioning, and do not use
+`azd down` as a migration step.
 
 ## Required integration and security work
 
@@ -95,7 +106,7 @@ here: they depend on the target Power Platform environment and access design.
 
 ## Entra External ID
 
-The independent azd project in `infra/external-id/` provisions an External ID
-tenant with Log Analytics and QRadar log forwarding. Additional deployment steps
-are required after provisioning; see the
+The ordered deployment stages in `infra/external-id/` provision an External ID
+tenant with Log Analytics and QRadar log forwarding. The stages use separate
+azd projects and a tenant-scoped Azure CLI deployment; see the
 [architecture and deployment order](docs/architecture.md).

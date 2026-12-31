@@ -1,4 +1,4 @@
-name: power-pages-external-id
+name: power-pages-external-id-lighthouse
 infra:
   provider: bicep
   path: .

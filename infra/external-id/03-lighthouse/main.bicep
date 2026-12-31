@@ -1,7 +1,5 @@
 // Delegates the logging resource group to the External ID tenant (Azure Lighthouse).
-// Run after main.bicep, signed in to the workforce tenant as Owner of the Management subscription:
-//   az deployment sub create -l <region> --subscription <managementSubscriptionId> -f lighthouse.bicep \
-//     -p externalTenantId=<externalIdTenantId> principalId=<objectId> principalDisplayName='<name>'
+// Run after Identity and logging, signed in to the workforce tenant as Owner of the Management subscription.
 targetScope = 'subscription'
 
 @description('Tenant ID of the External ID tenant.')
@@ -35,7 +33,7 @@ resource definition 'Microsoft.ManagedServices/registrationDefinitions@2022-10-0
   }
 }
 
-module assignment 'modules/lighthouseAssignment.bicep' = {
+module assignment '../modules/lighthouseAssignment.bicep' = {
   name: 'lighthouse-assignment'
   scope: resourceGroup(managementResourceGroupName)
   params: {

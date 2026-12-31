@@ -3,5 +3,5 @@ metadata:
   template: power-pages-uploads
 infra:
   provider: bicep
-  path: infra
+  path: .
   module: main

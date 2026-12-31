@@ -96,7 +96,7 @@ resource qradarListen 'Microsoft.EventHub/namespaces/eventhubs/authorizationRule
   }
 }
 
-// Shared key access is required for QRadar's storage connection string.
+// Shared key access supports the QRadar storage SAS or account-key connection string.
 resource checkpointStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   name: checkpointStorageAccountName
   location: location
@@ -110,6 +110,19 @@ resource checkpointStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
     allowSharedKeyAccess: true
     minimumTlsVersion: 'TLS1_2'
     supportsHttpsTrafficOnly: true
+  }
+}
+
+resource checkpointBlobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
+  parent: checkpointStorage
+  name: 'default'
+}
+
+resource qradarCheckpoints 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
+  parent: checkpointBlobService
+  name: 'qradar'
+  properties: {
+    publicAccess: 'None'
   }
 }
 
